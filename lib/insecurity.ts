@@ -41,7 +41,11 @@ interface IAuthenticatedUsers {
 }
 
 export const hash = (data: string) => crypto.createHash('md5').update(data).digest('hex')
-export const hmac = (data: string) => crypto.createHmac('sha256', 'pa4qacea4VK9t9nGv7yZtwmj').update(data).digest('hex')
+// SECURITY FIX (Riabokon D., Lab 4): the HMAC key is no longer hardcoded in the source code.
+// It is read from the environment (secret manager / CI secret). For local development only,
+// a random per-process key is generated, so no static key ever exists in the repository.
+const hmacSecret: string = process.env.HMAC_SECRET ?? crypto.randomBytes(32).toString('hex')
+export const hmac = (data: string) => crypto.createHmac('sha256', hmacSecret).update(data).digest('hex')
 
 export const cutOffPoisonNullByte = (str: string) => {
   const nullByte = '%00'

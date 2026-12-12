@@ -55,23 +55,14 @@ export function getUserProfile () {
     const theme = themes[themeKey] || themes['bluegrey-lightgreen']
 
     if (utils.isChallengeEnabled(challenges.usernameXssChallenge)) {
+      // SECURITY FIX (Herts R., Lab 4): user-controlled username is never evaluated as code.
+      // Previously `eval(code)` executed the content of `#{...}` (Server-Side Code Injection / SSTI).
+      // The username is now treated strictly as data: HTML-encoded and escaped for Pug interpolation.
       if (username?.match(/#{(.*)}/) !== null) {
         req.app.locals.abused_ssti_bug = true
-        const code = username?.substring(2, username.length - 1)
-        try {
-          if (!code) {
-            throw new Error('Username is null')
-          }
-          username = eval(code) // eslint-disable-line no-eval
-        } catch (err) {
-          username = '\\' + username
-        }
-      } else {
-        username = '\\' + username
       }
-      if (username) {
-        template = template.replace(/_username_/g, username)
-      }
+      const safeUsername = entities.encode(username ?? '').replace(/[#{}]/g, (c: string) => '&#' + c.charCodeAt(0) + ';')
+      template = template.replace(/_username_/g, safeUsername)
     } else {
       template = template.replace(/_username_/g, '#{username}')
     }

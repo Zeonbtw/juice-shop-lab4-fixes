@@ -132,12 +132,17 @@ export const redirectAllowlist = new Set([
   'http://leanpub.com/juice-shop'
 ])
 
-export const isRedirectAllowed = (url: string) => {
-  let allowed = false
+// SECURITY FIX (Herts R., Lab 4): exact match instead of substring check (`url.includes(...)`),
+// which allowed bypasses such as https://evil.example/?x=https://github.com/juice-shop/juice-shop
+export const isRedirectAllowed = (url: string) => redirectAllowlist.has(url)
+
+export const getAllowedRedirectTarget = (url: string): string | null => {
   for (const allowedUrl of redirectAllowlist) {
-    allowed = allowed || url.includes(allowedUrl) // vuln-code-snippet vuln-line redirectChallenge
+    if (allowedUrl === url) {
+      return allowedUrl
+    }
   }
-  return allowed
+  return null
 }
 // vuln-code-snippet end redirectCryptoCurrencyChallenge redirectChallenge
 
